@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🐝 Bee Learning - 互动微课 | 蜜蜂兄妹故事</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none; /* 避免小学生拖拽干扰，但选择题按钮不影响 */
+        }
+
+        body {
+            background: linear-gradient(135deg, #ffdd99 0%, #ffb347 100%);
+            font-family: 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI Emoji', cursive, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* 主卡片 */
+        .learning-container {
+            max-width: 1100px;
+            width: 100%;
+            background: #fffef5;
+            border-radius: 72px;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            padding: 24px 28px 32px;
+            transition: all 0.2s;
+            border: 3px solid #ffdb8a;
+        }
+
+        .video-section {
+            background: #fbf3e0;
+            border-radius: 48px;
+            padding: 12px;
+            box-shadow: inset 0 0 0 3px #fff0c0, 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            border-radius: 40px;
+            overflow: hidden;
+            background: #2b2a24;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        video {
+            width: 100%;
+            display: block;
+            background: #1f1e18;
+        }
+
+        /* 进度条+时间 (禁止快进通过js控制，且原生控件隐藏) */
+        .progress-time-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px 6px 16px;
+            background: #feeac2;
+            border-radius: 60px;
+            margin-top: 10px;
+        }
+
+        .progress-container {
+            flex: 1;
+            background: #e2cf9e;
+            border-radius: 30px;
+            height: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px #b69848;
+            cursor: pointer;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #f5a623;
+            border-radius: 30px;
+            transition: width 0.1s linear;
+        }
+
+        .time-display {
+            font-weight: bold;
+            background: #fff3de;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.9rem;
+            font-family: monospace;
+            color: #c46d1a;
+            box-shadow: inset 0 0 0 1px #ffdfaa;
+        }
+
+        /* 蜜蜂节点栏 */
+        .bee-milestones {
+            display: flex;
+            justify-content: center;
+            gap: 35px;
+            margin: 25px 0 15px;
+            padding: 12px 20px;
+            background: #ffefcf;
+            border-radius: 100px;
+        }
+
+        .bee-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            font-size: 2rem;
+            filter: grayscale(1);
+            opacity: 0.5;
+            transition: all 0.2s ease;
+            cursor: default;
+        }
+
+        .bee-node.completed {
+            filter: grayscale(0);
+            opacity: 1;
+            text-shadow: 0 0 8px gold;
+            transform: scale(1.05);
+        }
+
+        .bee-label {
+            font-size: 0.8rem;
+            background: #fae6bf;
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: #b55b1a;
+        }
+
+        /* 答题弹窗 可爱风格 */
+        .quiz-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            font-family: inherit;
+            backdrop-filter: blur(6px);
+        }
+
+        .quiz-card {
+            background: #fff7ea;
+            max-width: 580px;
+            width: 90%;
+            border-radius: 68px;
+            padding: 24px 28px 34px;
+            text-align: center;
+            box-shadow: 0 25px 45px rgba(0,0,0,0.3);
+            border: 6px solid #ffcf7a;
+        }
+
+        .quiz-card h3 {
+            font-size: 2rem;
+            color: #e67e22;
+            margin: 0 0 8px;
+        }
+
+        .question-text {
+            font-size: 1.45rem;
+            font-weight: bold;
+            margin: 18px 0;
+            background: #ffefcf;
+            padding: 16px 12px;
+            border-radius: 48px;
+            color: #7a4316;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .option-btn {
+            background: #fff2e0;
+            border: 3px solid #ffbb66;
+            border-radius: 80px;
+            padding: 12px 18px;
+            font-size: 1.05rem;
+            font-family: inherit;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.05s linear;
+            text-align: left;
+            color: #4e2f0e;
+        }
+
+        .option-btn:hover {
+            background: #ffebc2;
+            transform: scale(0.98);
+            border-color: #f59e2e;
+        }
+
+        .feedback {
+            font-size: 1.1rem;
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 50px;
+            background: #f8e5c6;
+        }
+
+        .next-hint {
+            background: #f7b05e;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            margin-top: 18px;
+            transition: 0.1s;
+            box-shadow: 0 4px 0 #9b4a0e;
+        }
+        .next-hint:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #9b4a0e;
+        }
+
+        .green-feedback {
+            background: #c8e6b5;
+            color: #2c5e1a;
+            border-left: 8px solid #6fbf2c;
+        }
+
+        .red-feedback {
+            background: #ffe0d6;
+            color: #c23b0e;
+            border-left: 8px solid #ff8a5c;
+        }
+
+        /* 总结面板 */
+        .summary-panel {
+            margin-top: 28px;
+            background: #fff2e2;
+            border-radius: 50px;
+            padding: 20px 22px;
+            transition: all 0.3s;
+            border: 2px solid #ffda9e;
+        }
+
+        .summary-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            text-align: center;
+            color: #db7710;
+        }
+
+        .summary-qa {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 18px;
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .summary-item {
+            background: #fff8ef;
+            border-radius: 32px;
+            padding: 14px 18px;
+            border-left: 12px solid #ffbc6e;
+        }
+
+        .summary-question {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        .restart-btn {
+            background: #f8a435;
+            border: none;
+            font-size: 1.35rem;
+            font-weight: bold;
+            padding: 12px 28px;
+            border-radius: 60px;
+            margin-top: 22px;
+            cursor: pointer;
+            display: inline-block;
+            color: #2e1a05;
+            transition: all 0.2s;
+            box-shadow: 0 5px 0 #b4621a;
+        }
+        .restart-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #b4621a;
+        }
+
+        .start-btn {
+            background: #ffa847;
+            font-size: 2rem;
+            padding: 18px 35px;
+            border: none;
+            border-radius: 80px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #b45213;
+            transition: 0.05s linear;
+            margin: 20px 0;
+            width: 100%;
+            letter-spacing: 2px;
+        }
+        .start-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 3px 0 #b45213;
+        }
+
+        .hide {
+            display: none;
+        }
+
+        button {
+            font-family: inherit;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 20px;
+            color: #c47d34;
+        }
+    </style>
+</head>
+<body>
+<div class="learning-container" id="app">
+    <div id="startScreen" style="text-align: center;">
+        <button class="start-btn" id="startLearningBtn">🐝 Start Learning 🐝</button>
+        <div style="margin-top: 15px; font-size: 1.2rem;">✨ Click the big bee button, watch the story and answer quiz! ✨</div>
+        <div style="margin-top: 10px; font-size: 1rem;">📺 Please put your video: <strong>bee_story.mp4</strong> in the same folder</div>
+    </div>
+
+    <div id="learningContent" style="display: none;">
+        <div class="video-section">
+            <div class="video-wrapper">
+                <video id="mainVideo" preload="metadata" disableRemotePlayback>
+                    <source src="bee_story.mp4" type="video/mp4">
+                    🐝 Oops! Video not found. Please make sure "bee_story.mp4" is in the same folder.
+                </video>
+            </div>
+            <div class="progress-time-bar">
+                <div class="progress-container" id="progressClickBar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
+            </div>
+        </div>
+
+        <!-- 蜜蜂里程碑 -->
+        <div class="bee-milestones" id="beeMilestones">
+            <div class="bee-node" data-qidx="0">
+                <span class="bee-icon">🐝⚫</span>
+                <span class="bee-label">Q1 · 7s</span>
+            </div>
+            <div class="bee-node" data-qidx="1">
+                <span class="bee-icon">🐝⚫</span>
+                <span class="bee-label">Q2 · 26s</span>
+            </div>
+            <div class="bee-node" data-qidx="2">
+                <span class="bee-icon">🐝⚫</span>
+                <span class="bee-label">Q3 · 43s</span>
+            </div>
+            <div class="bee-node" data-qidx="3">
+                <span class="bee-icon">🐝⚫</span>
+                <span class="bee-label">Q4 · 56s</span>
+            </div>
+        </div>
+
+        <!-- 总结区域初始隐藏 -->
+        <div id="summaryArea" class="summary-panel hide"></div>
+        <div id="bottomRestartArea" style="text-align: center; margin-top: 12px;"></div>
+    </div>
+</div>
+
+<script>
+    // ---------- 题目库 (根据故事内容，与要求一致) ----------
+    const QUESTIONS = [
+        {
+            text: "Who are the two bee siblings in the story?",
+            options: ["a) Huanhuan and their friend", "b) Lele and the neighbor bee", "c) Huanhuan and Lele", "d) Huanhuan and the flowers"],
+            correct: 2, // 索引从0开始 → 第3个选项 C
+            explanation: "🐝 The story tells us at the beginning: “Huanhuan and Lele are bee siblings.” So they are the two brother and sister bees."
+        },
+        {
+            text: "What did Huanhuan and Lele mix together to make a yummy snack?",
+            options: ["a) Honey and pollen", "b) Flower petals and stories", "c) Honey and flower petals", "d) Pollen and petals"],
+            correct: 2, // honey and flower petals
+            explanation: "🍯 The story says: “They mix honey and petals making a yummy snack.” Petals mean flower petals."
+        },
+        {
+            text: "What did the neighbor bee give Huanhuan and Lele?",
+            options: ["a) Sweet honey", "b) More flower petals", "c) Yummy snacks", "d) Fresh pollen"],
+            correct: 3, // fresh pollen
+            explanation: "🌸 When they go to the neighbor bee’s hive, the story says: “The neighbor bee gives them fresh pollen.”"
+        },
+        {
+            text: "What did Huanhuan and Lele learn from sharing?",
+            options: ["a) Sharing is only for honey.", "b) Sharing makes their home sweet.", "c) Sharing is only for flower petals.", "d) Sharing makes them tired."],
+            correct: 1, // Sharing makes their home sweet
+            explanation: "🏠 At the end of the story, Lele says: “Sharing makes our home sweet!” Huanhuan nods. That is what they learned."
+        }
+    ];
+
+    // 四个问题触发时间 (秒) 
+    // 第一个问题在 "Huanhuan and Lele are bee siblings." 这句说完之后出现，设为第7秒（确保台词结束）
+    // 其他时间点保持不变
+    const QUIZ_TIMES = [7.0, 26.0, 43.0, 56.0];
+
+    // DOM 元素
+    let video = null;
+    let progressFill = null;
+    let timeDisplay = null;
+    let currentQuizIndex = 0;          // 下一个将要触发的问题索引
+    let quizActive = false;             // 弹窗是否显示中
+    let quizLocked = false;             // 答题期间禁止时间触发新问题及快进
+    let answeredCorrect = [false, false, false, false];
+    let videoEnded = false;
+    let totalDuration = 0;
+
+    // 获取元素
+    const startScreenDiv = document.getElementById('startScreen');
+    const learningContentDiv = document.getElementById('learningContent');
+    const beeNodes = document.querySelectorAll('.bee-node');
+    const summaryAreaDiv = document.getElementById('summaryArea');
+    const bottomRestartArea = document.getElementById('bottomRestartArea');
+
+    // 更新蜜蜂图标彩色/灰色
+    function updateBeeIcons() {
+        beeNodes.forEach((node, idx) => {
+            if (answeredCorrect[idx]) {
+                node.classList.add('completed');
+                const iconSpan = node.querySelector('.bee-icon');
+                if (iconSpan) iconSpan.innerHTML = '🐝✨';
+            } else {
+                node.classList.remove('completed');
+                const iconSpan = node.querySelector('.bee-icon');
+                if (iconSpan) iconSpan.innerHTML = '🐝⚫';
+            }
+        });
+    }
+
+    // 进度条和时间显示
+    function updateProgressAndTime() {
+        if (!video) return;
+        const current = video.currentTime;
+        const dur = video.duration || 0;
+        const percent = (current / dur) * 100;
+        progressFill.style.width = percent + '%';
+        const formatTime = (t) => {
+            if (isNaN(t)) return "0:00";
+            const mins = Math.floor(t / 60);
+            const secs = Math.floor(t % 60);
+            return `${mins}:${secs < 10 ? '0' + secs : secs}`;
+        };
+        timeDisplay.innerText = `${formatTime(current)} / ${formatTime(dur)}`;
+    }
+
+    // 显示问题弹窗 (根据索引)
+    function showQuiz(questionIdx) {
+        if (quizActive) return;
+        if (answeredCorrect[questionIdx]) {
+            // 如果已经正确，不应该再次弹出, 继续播放
+            if (video && video.paused && !video.ended && !quizLocked) video.play().catch(e=>console.log);
+            return;
+        }
+        quizActive = true;
+        quizLocked = true;
+        // 暂停视频
+        if (video && !video.paused) {
+            video.pause();
+        }
+
+        const q = QUESTIONS[questionIdx];
+        const overlay = document.createElement('div');
+        overlay.className = 'quiz-overlay';
+        overlay.id = 'quizOverlay';
+
+        let optionsHtml = '';
+        q.options.forEach((opt, idx) => {
+            optionsHtml += `<button class="option-btn" data-opt-index="${idx}">${opt}</button>`;
+        });
+
+        overlay.innerHTML = `
+            <div class="quiz-card">
+                <h3>🐝🐞 Bee Quiz! 🐞🐝</h3>
+                <div class="question-text">${q.text}</div>
+                <div class="options" id="quizOptions">
+                    ${optionsHtml}
+                </div>
+                <div class="feedback" id="quizFeedback"></div>
+                <button class="next-hint" id="quizContinueBtn" style="display: none;">🎬 Continue Video 🎬</button>
+            </div>
+        `;
+        document.body.appendChild(overlay);
+
+        const optionsContainer = overlay.querySelector('#quizOptions');
+        const feedbackDiv = overlay.querySelector('#quizFeedback');
+        const continueBtn = overlay.querySelector('#quizContinueBtn');
+
+        let isAnsweredCorrect = false;
+
+        const optionBtns = optionsContainer.querySelectorAll('.option-btn');
+        function handleOptionClick(ev) {
+            if (isAnsweredCorrect) return;
+            const selectedIndex = parseInt(ev.currentTarget.getAttribute('data-opt-index'));
+            const isCorrect = (selectedIndex === q.correct);
+            if (isCorrect) {
+                isAnsweredCorrect = true;
+                answeredCorrect[questionIdx] = true;
+                updateBeeIcons();
+                // 正确样式
+                ev.currentTarget.style.background = '#a5d6a5';
+                ev.currentTarget.style.borderColor = '#2e7d32';
+                optionBtns.forEach(btn => { btn.disabled = true; btn.style.opacity = '0.7'; });
+                feedbackDiv.innerHTML = `✅✅ Correct! ✅✅<br>📖 ${q.explanation}`;
+                feedbackDiv.classList.add('green-feedback');
+                feedbackDiv.classList.remove('red-feedback');
+                continueBtn.style.display = 'block';
+            } else {
+                // 错误：红色反馈，但保留重试机会
+                feedbackDiv.innerHTML = `❌ Oops! That's not right. Try again! ❌`;
+                feedbackDiv.classList.add('red-feedback');
+                feedbackDiv.classList.remove('green-feedback');
+                ev.currentTarget.style.background = '#ffb5a0';
+                setTimeout(() => {
+                    if (ev.currentTarget) ev.currentTarget.style.background = '';
+                }, 350);
+                // 不禁用其他选项, 让他们重新选择
+            }
+        }
+
+        optionBtns.forEach(btn => {
+            btn.addEventListener('click', handleOptionClick);
+        });
+
+        continueBtn.addEventListener('click', () => {
+            if (!isAnsweredCorrect) return;
+            overlay.remove();
+            quizActive = false;
+            quizLocked = false;
+            // 继续播放，但要检查是否video已结束
+            if (video && !video.ended) {
+                video.play().catch(e => console.log("autoplay blocked? click any"));
+            } else if (video && video.ended) {
+                maybeShowSummary();
+            }
+        });
+    }
+
+    // 根据当前时间触发问题 (确保在 "Huanhuan and Lele are bee siblings." 说完之后出现，时间点7.0秒)
+    function checkQuizTrigger(currentTime) {
+        if (quizLocked) return;
+        if (videoEnded) return;
+        // 跳过已经正确回答完的问题索引
+        while (currentQuizIndex < QUIZ_TIMES.length && answeredCorrect[currentQuizIndex]) {
+            currentQuizIndex++;
+        }
+        if (currentQuizIndex >= QUIZ_TIMES.length) return;
+
+        const triggerTime = QUIZ_TIMES[currentQuizIndex];
+        // 到达触发点并且问题未正确且没有弹窗活跃 -> 弹出问题
+        // 第一个问题 triggerTime = 7.0 秒，正好对应开篇问候 "Huanhuan and Lele are bee siblings." 说完之后
+        if (currentTime >= triggerTime - 0.05 && !answeredCorrect[currentQuizIndex] && !quizActive) {
+            showQuiz(currentQuizIndex);
+        }
+    }
+
+    // 禁止快进: 限制滑块拖拽以及直接修改currentTime，确保无法跳过未答题的时间点
+    function enforceNoFastForward() {
+        if (!video) return;
+        if (quizLocked) return;
+        if (videoEnded) return;
+        // 计算最大允许时间：如果所有问题都正确了，则允许到结尾；否则最大允许到下一个未答题时间点 -0.08秒
+        let maxAllowed = 0;
+        let allCorrect = true;
+        for (let i = 0; i < QUIZ_TIMES.length; i++) {
+            if (!answeredCorrect[i]) {
+                allCorrect = false;
+                maxAllowed = QUIZ_TIMES[i] - 0.08;
+                break;
+            }
+        }
+        if (allCorrect) {
+            maxAllowed = video.duration;
+        } else {
+            if (maxAllowed < 0) maxAllowed = 0;
+        }
+        if (video.currentTime > maxAllowed && maxAllowed > 0 && maxAllowed < video.duration) {
+            video.currentTime = maxAllowed;
+            updateProgressAndTime();
+        }
+    }
+
+    // 视频结束展示总结面板
+    function onVideoEnded() {
+        if (videoEnded) return;
+        videoEnded = true;
+        if (quizActive) return;
+        maybeShowSummary();
+    }
+
+    function maybeShowSummary() {
+        if (!videoEnded) return;
+        let summaryHtml = `<div class="summary-title">🍯🎬 Story Review & Answers 🎬🍯</div><div class="summary-qa">`;
+        for (let i = 0; i < QUESTIONS.length; i++) {
+            const q = QUESTIONS[i];
+            const correctAnswerText = q.options[q.correct];
+            summaryHtml += `
+                <div class="summary-item">
+                    <div class="summary-question">🐝 Q${i+1}: ${q.text}</div>
+                    <div>✅ Correct Answer: ${correctAnswerText}</div>
+                    <div>📘 Explanation: ${q.explanation}</div>
+                </div>
+            `;
+        }
+        summaryHtml += `</div><div style="text-align:center;"><button class="restart-btn" id="finalRestartBtn">🔄 Restart & Learn Again 🔄</button></div>`;
+        summaryAreaDiv.innerHTML = summaryHtml;
+        summaryAreaDiv.classList.remove('hide');
+        const restartFinal = document.getElementById('finalRestartBtn');
+        if (restartFinal) restartFinal.addEventListener('click', () => resetAllAndRestart());
+
+        bottomRestartArea.innerHTML = ''; 
+    }
+
+    // 完整重置函数
+    function resetAllAndRestart() {
+        if (video) {
+            video.pause();
+            video.currentTime = 0;
+        }
+        currentQuizIndex = 0;
+        quizActive = false;
+        quizLocked = false;
+        answeredCorrect = [false, false, false, false];
+        videoEnded = false;
+        updateBeeIcons();
+        summaryAreaDiv.classList.add('hide');
+        summaryAreaDiv.innerHTML = '';
+        bottomRestartArea.innerHTML = '';
+        const existOverlay = document.querySelector('.quiz-overlay');
+        if (existOverlay) existOverlay.remove();
+        if (video) {
+            video.load();
+            video.play().catch(e => console.log);
+        }
+        if (video) {
+            video.currentTime = 0;
+            updateProgressAndTime();
+        }
+    }
+
+    // 初始化学习（开始学习后调用）
+    function initLearningSession() {
+        video = document.getElementById('mainVideo');
+        progressFill = document.getElementById('progressFill');
+        timeDisplay = document.getElementById('timeDisplay');
+
+        if (!video) {
+            alert("Video element not found.");
+            return;
+        }
+        // 确保没有原生控制条
+        video.controls = false;
+        // 重置全局状态
+        currentQuizIndex = 0;
+        quizActive = false;
+        quizLocked = false;
+        answeredCorrect = [false, false, false, false];
+        videoEnded = false;
+        updateBeeIcons();
+        summaryAreaDiv.classList.add('hide');
+        summaryAreaDiv.innerHTML = '';
+        bottomRestartArea.innerHTML = '';
+        const oldOverlay = document.querySelector('.quiz-overlay');
+        if(oldOverlay) oldOverlay.remove();
+
+        // 移除旧监听重新绑定（避免重复）
+        const newVideo = video;
+        const oldHandler = newVideo._timeHandler;
+        if (oldHandler) newVideo.removeEventListener('timeupdate', oldHandler);
+        if (newVideo._seekHandler) newVideo.removeEventListener('seeking', newVideo._seekHandler);
+        if (newVideo._seekedHandler) newVideo.removeEventListener('seeked', newVideo._seekedHandler);
+        
+        const timeUpdateHandler = () => {
+            if (quizLocked) return;
+            if (video.ended) {
+                if (!videoEnded) onVideoEnded();
+                updateProgressAndTime();
+                return;
+            }
+            updateProgressAndTime();
+            const ct = video.currentTime;
+            checkQuizTrigger(ct);
+            enforceNoFastForward();
+        };
+        
+        const seekingHandler = () => {
+            enforceNoFastForward();
+        };
+        const seekedHandler = () => {
+            updateProgressAndTime();
+            if (!quizLocked) checkQuizTrigger(video.currentTime);
+            enforceNoFastForward();
+        };
+        
+        video.addEventListener('timeupdate', timeUpdateHandler);
+        video.addEventListener('seeking', seekingHandler);
+        video.addEventListener('seeked', seekedHandler);
+        video.addEventListener('ended', onVideoEnded);
+        
+        video._timeHandler = timeUpdateHandler;
+        video._seekHandler = seekingHandler;
+        video._seekedHandler = seekedHandler;
+        
+        video.load();
+        video.currentTime = 0;
+        updateProgressAndTime();
+        // 开始播放
+        video.play().catch(err => {
+            console.log("Autoplay blocked, click start?");
+        });
+        
+        // 禁止点击进度条跳转未答题区间（美化但会触发强制还原）
+        const progressBar = document.getElementById('progressClickBar');
+        if(progressBar) {
+            progressBar.style.cursor = "pointer";
+            // 移除旧监听避免重复
+            const newProgressBar = progressBar.cloneNode(true);
+            progressBar.parentNode.replaceChild(newProgressBar, progressBar);
+            const finalProgressBar = document.getElementById('progressClickBar');
+            finalProgressBar.addEventListener('click', (e) => {
+                if (quizLocked) return;
+                const rect = finalProgressBar.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const percent = clickX / rect.width;
+                let newTime = percent * video.duration;
+                // 计算最大允许时间
+                let maxT = 0;
+                for(let i=0;i<QUIZ_TIMES.length;i++){
+                    if(!answeredCorrect[i]){
+                        maxT = QUIZ_TIMES[i] - 0.1;
+                        break;
+                    }
+                }
+                if (maxT <= 0) maxT = video.duration;
+                if (newTime > maxT) newTime = maxT;
+                if (newTime < 0) newTime = 0;
+                video.currentTime = newTime;
+                updateProgressAndTime();
+                if(!quizLocked && !quizActive) checkQuizTrigger(video.currentTime);
+            });
+        }
+    }
+
+    // 开始学习事件
+    document.getElementById('startLearningBtn').addEventListener('click', () => {
+        startScreenDiv.style.display = 'none';
+        learningContentDiv.style.display = 'block';
+        initLearningSession();
+    });
+    
+    // 额外在学习界面加一个重启按钮，方便随时重新学习
+    const extraResetBtn = document.createElement('button');
+    extraResetBtn.innerText = '🐝 Restart Course 🐝';
+    extraResetBtn.className = 'restart-btn';
+    extraResetBtn.style.margin = '15px auto 5px';
+    extraResetBtn.style.display = 'block';
+    extraResetBtn.addEventListener('click', () => {
+        resetAllAndRestart();
+    });
+    setTimeout(() => {
+        if(learningContentDiv && !document.querySelector('#extraResetBtn')) {
+            extraResetBtn.id = 'extraResetBtn';
+            learningContentDiv.appendChild(extraResetBtn);
+        }
+    }, 100);
+</script>
+</body>
+</html>
